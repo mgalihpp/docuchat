@@ -1,15 +1,39 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns } from "drizzle-orm";
 import { z } from "zod";
 
 import { inngest } from "@/inngest/client";
 import type { Db } from "@/server/db";
-import { document } from "@/server/db/schema";
+import { PLANS } from "@/lib/plans";
+import { conversation, document, folder, user } from "@/server/db/schema";
 import { MAX_FILE_BYTES, safeFileName, storageAdmin } from "@/server/storage";
 
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 const ALLOWED_MIME = ["application/pdf", "text/plain", "text/markdown"];
+
+async function assertFolderOwned(db: Db, userId: string, folderId: string | null | undefined) {
+  if (!folderId) return;
+  const [row] = await db
+    .select({ id: folder.id })
+    .from(folder)
+    .where(and(eq(folder.id, folderId), eq(folder.userId, userId)));
+  if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Folder tidak ditemukan" });
+}
+
+async function assertDocumentQuota(db: Db, userId: string) {
+  const [[u], [{ n }]] = await Promise.all([
+    db.select({ plan: user.plan }).from(user).where(eq(user.id, userId)),
+    db.select({ n: count() }).from(document).where(eq(document.userId, userId)),
+  ]);
+  const limit = PLANS[u?.plan ?? "free"].documents;
+  if (n >= limit) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: `Kuota dokumen penuh (${n} dari ${limit}). Hapus satu dokumen atau upgrade ke Pro.`,
+    });
+  }
+}
 
 /**
  * Kirim event ingestion. Bila gagal (Inngest tidak terjangkau), tandai dokumen
@@ -34,9 +58,11 @@ async function startIngestion(db: Db, documentId: string) {
 export const documentRouter = createTRPCRouter({
   list: protectedProcedure.query(({ ctx }) =>
     ctx.db
-      .select()
+      .select({ ...getTableColumns(document), chats: count(conversation.id) })
       .from(document)
+      .leftJoin(conversation, eq(conversation.documentId, document.id))
       .where(eq(document.userId, ctx.user.id))
+      .groupBy(document.id)
       .orderBy(desc(document.createdAt)),
   ),
 
@@ -67,6 +93,7 @@ export const documentRouter = createTRPCRouter({
       if (input.sizeBytes > MAX_FILE_BYTES) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "Ukuran file maksimal 16 MB" });
       }
+      await assertDocumentQuota(ctx.db, ctx.user.id);
       const path = `${ctx.user.id}/${crypto.randomUUID()}-${safeFileName(input.name)}`;
       const { data, error } = await storageAdmin.createSignedUploadUrl(path);
       if (error) {
@@ -83,9 +110,11 @@ export const documentRouter = createTRPCRouter({
         mimeType: z.string(),
         sizeBytes: z.number().int().positive(),
         storagePath: z.string().min(1),
+        folderId: z.string().uuid().nullish(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      await assertFolderOwned(ctx.db, ctx.user.id, input.folderId);
       // Path wajib milik user ini (cegah mendaftarkan file user lain).
       if (!input.storagePath.startsWith(`${ctx.user.id}/`)) {
         throw new TRPCError({ code: "FORBIDDEN" });
@@ -101,6 +130,33 @@ export const documentRouter = createTRPCRouter({
         .returning();
       await startIngestion(ctx.db, doc!.id);
       return doc!;
+    }),
+
+  move: protectedProcedure
+    .input(z.object({ id: z.string().uuid(), folderId: z.string().uuid().nullable() }))
+    .mutation(async ({ ctx, input }) => {
+      await assertFolderOwned(ctx.db, ctx.user.id, input.folderId);
+      const [doc] = await ctx.db
+        .update(document)
+        .set({ folderId: input.folderId, updatedAt: new Date() })
+        .where(and(eq(document.id, input.id), eq(document.userId, ctx.user.id)))
+        .returning();
+      if (!doc) throw new TRPCError({ code: "NOT_FOUND" });
+      return doc;
+    }),
+
+  /** Signed URL 10 menit untuk membuka file asli. */
+  fileUrl: protectedProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      const [doc] = await ctx.db
+        .select()
+        .from(document)
+        .where(and(eq(document.id, input.id), eq(document.userId, ctx.user.id)));
+      if (!doc) throw new TRPCError({ code: "NOT_FOUND" });
+      const { data, error } = await storageAdmin.createSignedUrl(doc.storagePath, 600);
+      if (error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: error.message });
+      return { url: data.signedUrl };
     }),
 
   retry: protectedProcedure

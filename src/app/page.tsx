@@ -28,7 +28,7 @@ function ColumnText({ h, p }: { h: string; p: string }) {
 
 export default async function Home() {
   const session = await getSession();
-  if (session) redirect("/dashboard");
+  if (session) redirect("/documents");
 
   return (
     <div className="landing overflow-x-clip bg-white">
