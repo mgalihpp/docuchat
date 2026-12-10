@@ -1,25 +1,33 @@
-import Link from "next/link";
+import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 
-import { SignOutButton } from "@/components/sign-out-button";
-import { getSession } from "@/server/auth";
+import { SessionProvider } from "@/components/app/session";
+import { getSession, isAdmin } from "@/server/auth";
+import { db } from "@/server/db";
+import { account } from "@/server/db/schema";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
   if (!session) redirect("/sign-in");
+  const { user } = session;
+  const accounts = await db
+    .select({ providerId: account.providerId })
+    .from(account)
+    .where(eq(account.userId, user.id));
 
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="flex items-center justify-between border-b px-6 py-3">
-        <Link href="/dashboard" className="font-bold">
-          DocuChat
-        </Link>
-        <div className="flex items-center gap-4 text-sm">
-          <span className="text-neutral-600">{session.user.email}</span>
-          <SignOutButton />
-        </div>
-      </header>
-      <main className="mx-auto w-full max-w-4xl flex-1 p-6">{children}</main>
-    </div>
+    <SessionProvider
+      user={{
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        emailVerified: user.emailVerified,
+        image: user.image ?? null,
+        isAdmin: isAdmin(user.email),
+        hasPassword: accounts.some((a) => a.providerId === "credential"),
+      }}
+    >
+      <div className="app flex min-h-dvh flex-1 flex-col bg-white text-zinc-900">{children}</div>
+    </SessionProvider>
   );
 }

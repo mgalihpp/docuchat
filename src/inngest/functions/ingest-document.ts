@@ -3,7 +3,9 @@ import { NonRetriableError } from "inngest";
 import { z } from "zod";
 
 import { db } from "@/server/db";
-import { chunk, document } from "@/server/db/schema";
+import { env } from "@/env";
+import { chunk, document, user } from "@/server/db/schema";
+import { sendEmail } from "@/server/email";
 import { chunkPages } from "@/server/rag/chunk";
 import { embedDocuments } from "@/server/rag/embed";
 import { extractPages } from "@/server/rag/extract";
@@ -61,7 +63,7 @@ export const ingestDocument = inngest.createFunction(
       const result = chunkPages(pages);
       if (result.length === 0) {
         throw new NonRetriableError(
-          "Tidak ada teks yang bisa diekstrak (mungkin PDF hasil scan).",
+          "Tidak ada teks yang terbaca. Pastikan file tidak kosong dan hasil scan cukup jelas.",
         );
       }
       await setStatus(documentId, { pageCount: pages.length });
@@ -91,6 +93,24 @@ export const ingestDocument = inngest.createFunction(
     }
 
     await step.run("mark-ready", () => setStatus(documentId, { status: "ready" }));
+
+    await step.run("notify-ready", async () => {
+      const [u] = await db
+        .select({ email: user.email, name: user.name, notifyReady: user.notifyReady })
+        .from(user)
+        .where(eq(user.id, doc.userId));
+      if (!u?.notifyReady) return;
+      await sendEmail({
+        to: u.email,
+        subject: `${doc.name} siap ditanya`,
+        text: `Halo ${u.name},
+
+${doc.name} sudah selesai dibaca. Mulai bertanya di sini:
+${env.NEXT_PUBLIC_APP_URL}/chat?doc=${doc.id}
+
+DocuChat`,
+      });
+    });
     return { documentId, chunks: chunks.length };
   },
 );

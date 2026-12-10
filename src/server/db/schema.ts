@@ -23,6 +23,16 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
+  /** "auto" = ikuti bahasa pertanyaan, "id", atau "en" */
+  answerLanguage: text("answer_language").notNull().default("auto"),
+  notifyReady: boolean("notify_ready").notNull().default(true),
+  notifyQuota: boolean("notify_quota").notNull().default(false),
+  /** null = belum menyelesaikan sambutan pertama */
+  onboardedAt: timestamp("onboarded_at"),
+  useCases: jsonb("use_cases").$type<string[]>(),
+  plan: text("plan", { enum: ["free", "pro"] }).notNull().default("free"),
+  planRenewsAt: timestamp("plan_renews_at"),
+  teamWaitlist: boolean("team_waitlist").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
@@ -76,6 +86,29 @@ export const documentStatus = pgEnum("document_status", [
   "failed",
 ]);
 
+export const folderColor = pgEnum("folder_color", [
+  "indigo",
+  "amber",
+  "emerald",
+  "rose",
+  "sky",
+  "zinc",
+]);
+
+export const folder = pgTable(
+  "folder",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    color: folderColor("color").notNull().default("indigo"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("folder_user_idx").on(t.userId)],
+);
+
 export const document = pgTable(
   "document",
   {
@@ -83,6 +116,7 @@ export const document = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    folderId: uuid("folder_id").references(() => folder.id, { onDelete: "set null" }),
     name: text("name").notNull(),
     mimeType: text("mime_type").notNull(),
     sizeBytes: integer("size_bytes").notNull(),
@@ -127,10 +161,11 @@ export const conversation = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    /** null = tanya ke semua dokumen */
+    /** Cakupan pertanyaan: satu dokumen, satu folder, atau (keduanya null) semua dokumen. */
     documentId: uuid("document_id").references(() => document.id, {
       onDelete: "cascade",
     }),
+    folderId: uuid("folder_id").references(() => folder.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
@@ -156,13 +191,36 @@ export const message = pgTable(
     role: text("role", { enum: ["user", "assistant"] }).notNull(),
     content: text("content").notNull(),
     sources: jsonb("sources").$type<MessageSource[]>(),
+    /** Penilaian pengguna untuk jawaban asisten: 1 membantu, -1 kurang tepat. */
+    feedback: integer("feedback"),
+    /** Lama pembuatan jawaban asisten (ms). */
+    latencyMs: integer("latency_ms"),
+    /** Saran pertanyaan lanjutan dari asisten. */
+    followups: jsonb("followups").$type<string[]>(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [index("message_conversation_idx").on(t.conversationId)],
 );
 
-export const documentRelations = relations(document, ({ many }) => ({
+export const invoice = pgTable(
+  "invoice",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    period: text("period", { enum: ["monthly", "yearly"] }).notNull(),
+    method: text("method").notNull(),
+    /** Rupiah, sudah termasuk PPN. */
+    amount: integer("amount").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("invoice_user_idx").on(t.userId)],
+);
+
+export const documentRelations = relations(document, ({ many, one }) => ({
   chunks: many(chunk),
+  folder: one(folder, { fields: [document.folderId], references: [folder.id] }),
 }));
 
 export const chunkRelations = relations(chunk, ({ one }) => ({

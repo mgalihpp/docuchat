@@ -1,9 +1,12 @@
-import { AuthForm } from "@/components/auth-form";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-export default function SignUpPage() {
-  return (
-    <main className="flex flex-1 items-center justify-center p-8">
-      <AuthForm mode="sign-up" />
-    </main>
-  );
+import { SignUp } from "@/components/auth/sign-up";
+import { getSession, googleEnabled } from "@/server/auth";
+
+export const metadata: Metadata = { title: "Daftar · DocuChat" };
+
+export default async function SignUpPage() {
+  if (await getSession()) redirect("/documents");
+  return <SignUp google={googleEnabled} />;
 }

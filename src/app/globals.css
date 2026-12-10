@@ -6,6 +6,13 @@
 }
 
 @theme inline {
+  --color-brand: #4f46e5;
+  --color-citation: #eef2ff;
+  --color-citation-active: #c7d2fe;
+  --color-citation-foreground: #4338ca;
+  --color-highlight: #fef08a;
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.2, 0.9, 0.25, 1);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
@@ -209,4 +216,149 @@ body {
   .landing .mk-anim {
     background-size: 100% 100%;
   }
+}
+
+/* ------------------------------- Aplikasi -------------------------------- */
+/* Motion dari design system: fast 120ms (tekan), base 250ms (hover/panel), slow 420ms (sheet). */
+
+@keyframes a-in {
+  from { opacity: 0; transform: translateY(var(--in-y, 12px)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes a-slide-x {
+  from { opacity: 0; transform: translateX(var(--in-x, 24px)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes a-carousel {
+  from { opacity: 0; transform: translateX(28px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes a-bubble {
+  from { opacity: 0; transform: translateY(10px) scale(0.95); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes a-pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes a-check { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes a-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes a-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes a-right { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes a-dialog {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes a-shake {
+  0%, 100% { transform: none; }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+@keyframes a-spin { to { transform: rotate(360deg); } }
+@keyframes a-bob { 50% { transform: translateY(-6px); } }
+@keyframes a-float { 50% { transform: translateY(-10px) rotate(-4deg); } }
+@keyframes a-ring { from { transform: scale(0.6); opacity: 0.6; } to { transform: scale(1.6); opacity: 0; } }
+@keyframes a-draw { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
+@keyframes a-mark { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
+@keyframes a-mark-loop {
+  0%, 20% { background-size: 0% 100%; }
+  45%, 100% { background-size: 100% 100%; }
+}
+@keyframes a-scan { 0%, 100% { top: 10%; } 50% { top: 86%; } }
+@keyframes a-timer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes a-word { from { opacity: 0; filter: blur(4px); } to { opacity: 1; filter: none; } }
+@keyframes a-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes a-indeterminate { from { width: 10%; } to { width: 70%; } }
+@keyframes a-grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes a-bar { from { width: 0; } }
+@keyframes a-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes a-peek {
+  0%, 15%, 85%, 100% { transform: translateX(0); }
+  35%, 65% { transform: translateX(-144px); }
+}
+@keyframes a-hint { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
+@keyframes a-thumb {
+  from { opacity: 0; transform: scale(0.6) translateY(20px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes a-fly {
+  0% { transform: translate(-30px, 20px) rotate(-12deg); opacity: 0; }
+  60% { opacity: 1; }
+  100% { transform: none; }
+}
+
+@utility a-in { animation: a-in 0.5s var(--ease-out-soft) both; }
+@utility a-slide-x { animation: a-slide-x 0.45s var(--ease-out-soft) both; }
+@utility a-carousel { animation: a-carousel 0.5s var(--ease-out-soft) both; }
+@utility a-bubble { animation: a-bubble 0.45s var(--ease-out-soft) both; }
+@utility a-pop { animation: a-pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+@utility a-check { animation: a-check 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
+@utility a-fade { animation: a-fade 0.25s ease both; }
+@utility a-up { animation: a-up 0.42s var(--ease-spring) both; }
+@utility a-right { animation: a-right 0.35s var(--ease-out-soft) both; }
+@utility a-dialog { animation: a-dialog 0.35s var(--ease-out-soft) both; }
+@utility a-shake { animation: a-shake 0.4s ease; }
+@utility a-spin { animation: a-spin 0.8s linear infinite; }
+@utility a-bob { animation: a-bob 2.4s ease-in-out infinite; }
+@utility a-float { animation: a-float 3s ease-in-out infinite; }
+@utility a-ring { animation: a-ring 2s ease-out infinite; }
+@utility a-draw { stroke-dasharray: 30; animation: a-draw 0.6s ease 0.2s both; }
+@utility a-scan { animation: a-scan 2.4s ease-in-out infinite; }
+@utility a-timer { transform-origin: 0 50%; animation: a-timer var(--timer, 4.5s) linear both; }
+@utility a-word { animation: a-word 0.35s ease both; }
+@utility a-indeterminate { animation: a-indeterminate 2.2s ease-in-out infinite alternate; }
+@utility a-grow-y { transform-origin: 50% 100%; animation: a-grow-y 0.7s var(--ease-out-soft) both; }
+@utility a-bar { animation: a-bar 1s var(--ease-out-soft) 0.2s both; }
+@utility a-flash { animation: a-flash 0.4s ease both; }
+@utility a-peek { animation: a-peek 3.2s ease-in-out 1s 2; }
+@utility a-hint { animation: a-hint 1.6s ease-in-out 3; }
+@utility a-thumb { animation: a-thumb 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+@utility a-fly { animation: a-fly 0.8s var(--ease-out-soft) both; }
+@utility a-shimmer {
+  background: linear-gradient(90deg, #18181b 40%, #71717a 50%, #18181b 60%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: a-shimmer 1.6s linear infinite;
+}
+
+/* Sorot kalimat sumber. */
+.mark {
+  background: linear-gradient(var(--color-highlight), var(--color-highlight)) no-repeat;
+  background-size: 0% 100%;
+  animation: a-mark 0.7s ease 0.15s forwards;
+}
+.mark-loop {
+  background: linear-gradient(var(--color-highlight), var(--color-highlight)) no-repeat;
+  animation: a-mark-loop 5s ease infinite;
+}
+
+.press { transition: transform 0.12s, opacity 0.2s, background-color 0.15s; }
+.press:active { transform: scale(0.97); }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.field {
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid #e4e4e7;
+  padding: 0 14px;
+  font-size: 15px;
+  background: #fff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.field:focus { outline: none; border-color: #a1a1aa; box-shadow: 0 0 0 3px rgba(161, 161, 170, 0.3); }
+.field[aria-invalid="true"] { border-color: #f87171; }
+.field:disabled { background: #fafafa; color: #71717a; }
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #a1a1aa;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app *, .app *::before, .app *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .app .mark, .app .mark-loop { background-size: 100% 100%; }
 }
