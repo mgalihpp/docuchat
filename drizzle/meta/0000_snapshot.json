@@ -1,5 +1,5 @@
 {
-  "id": "423834a9-3949-4204-9ded-da911926bbaa",
+  "id": "f8cb8442-f0a8-4035-a438-19e308668e40",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -370,14 +370,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "file_key": {
-          "name": "file_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "file_url": {
-          "name": "file_url",
+        "storage_path": {
+          "name": "storage_path",
           "type": "text",
           "primaryKey": false,
           "notNull": true

@@ -86,9 +86,8 @@ export const document = pgTable(
     name: text("name").notNull(),
     mimeType: text("mime_type").notNull(),
     sizeBytes: integer("size_bytes").notNull(),
-    /** key file di UploadThing, dipakai untuk menghapus file */
-    fileKey: text("file_key").notNull(),
-    fileUrl: text("file_url").notNull(),
+    /** path objek di bucket Supabase Storage: `<userId>/<uuid>-<nama>` */
+    storagePath: text("storage_path").notNull(),
     status: documentStatus("status").notNull().default("uploaded"),
     error: text("error"),
     pageCount: integer("page_count"),

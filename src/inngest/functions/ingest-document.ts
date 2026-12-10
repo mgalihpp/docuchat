@@ -7,6 +7,7 @@ import { chunk, document } from "@/server/db/schema";
 import { chunkPages } from "@/server/rag/chunk";
 import { embedDocuments } from "@/server/rag/embed";
 import { extractPages } from "@/server/rag/extract";
+import { storageAdmin } from "@/server/storage";
 
 import { inngest } from "../client";
 
@@ -52,9 +53,11 @@ export const ingestDocument = inngest.createFunction(
     });
 
     const chunks = await step.run("extract-and-chunk", async () => {
-      const res = await fetch(doc.fileUrl);
-      if (!res.ok) throw new Error(`Gagal mengunduh file: ${res.status}`);
-      const pages = await extractPages(await res.arrayBuffer(), doc.mimeType);
+      const { data: blob, error } = await storageAdmin.download(doc.storagePath);
+      if (error || !blob) {
+        throw new Error(`Gagal mengunduh file: ${error?.message ?? "kosong"}`);
+      }
+      const pages = await extractPages(await blob.arrayBuffer(), doc.mimeType);
       const result = chunkPages(pages);
       if (result.length === 0) {
         throw new NonRetriableError(

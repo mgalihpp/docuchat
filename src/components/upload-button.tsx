@@ -3,50 +3,57 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { useUploadThing } from "@/lib/uploadthing";
+import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useTRPC } from "@/trpc/react";
+
+const BUCKET = "documents";
+
+// Browser kadang mengosongkan type untuk .md
+function mimeOf(file: File) {
+  if (file.type) return file.type;
+  return file.name.endsWith(".md") ? "text/markdown" : "application/octet-stream";
+}
 
 export function UploadButton() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
 
+  const createUpload = useMutation(trpc.document.createUpload.mutationOptions());
   const register = useMutation(
     trpc.document.register.mutationOptions({
       onSuccess: () => queryClient.invalidateQueries(trpc.document.list.queryFilter()),
     }),
   );
 
-  const { startUpload, isUploading } = useUploadThing("documentUploader", {
-    onClientUploadComplete: (files) => {
-      for (const f of files) {
-        register.mutate({
-          name: f.name,
-          mimeType: f.type,
-          sizeBytes: f.size,
-          fileKey: f.key,
-          fileUrl: f.ufsUrl,
-        });
-      }
+  const upload = useMutation({
+    mutationFn: async (file: File) => {
+      const meta = { name: file.name, mimeType: mimeOf(file), sizeBytes: file.size };
+      const { path, token } = await createUpload.mutateAsync(meta);
+      const { error } = await supabaseBrowser.storage
+        .from(BUCKET)
+        .uploadToSignedUrl(path, token, file, { contentType: meta.mimeType });
+      if (error) throw new Error(error.message);
+      await register.mutateAsync({ ...meta, storagePath: path });
     },
-    onUploadError: (e) => setError(e.message),
+    onError: (e) => setError(e.message),
   });
 
   return (
     <div className="flex flex-col items-end gap-1">
       <label className="cursor-pointer rounded-md bg-black px-4 py-2 text-white">
-        {isUploading ? "Mengunggah..." : "Unggah dokumen"}
+        {upload.isPending ? "Mengunggah..." : "Unggah dokumen"}
         <input
           type="file"
           accept=".pdf,.txt,.md"
           className="hidden"
-          disabled={isUploading}
+          disabled={upload.isPending}
           onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = "";
             if (!file) return;
             setError(null);
-            void startUpload([file]);
+            upload.mutate(file);
           }}
         />
       </label>
