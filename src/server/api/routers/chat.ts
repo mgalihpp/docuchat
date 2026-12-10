@@ -4,10 +4,14 @@ import { generateText } from "ai";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { conversation, message } from "@/server/db/schema";
+import { conversation, message, type MessageSource } from "@/server/db/schema";
+import { keepCitedSources } from "@/server/rag/citations";
 import { retrieve } from "@/server/rag/retrieve";
 
 import { createTRPCRouter, protectedProcedure } from "../trpc";
+
+/** Model Gemini untuk jawaban. Cek aistudio.google.com bila Google menghentikan modelnya. */
+const CHAT_MODEL = "gemini-3.5-flash-lite";
 
 const NOT_FOUND_ANSWER =
   "Maaf, saya tidak menemukan informasi tersebut di dokumen Anda.";
@@ -81,26 +85,27 @@ export const chatRouter = createTRPCRouter({
       }
       const conversationId = conv!.id;
 
-      const { sources, topScore } = await retrieve(ctx.db, {
+      const { sources: retrieved, topScore } = await retrieve(ctx.db, {
         userId: ctx.user.id,
         question: input.question,
         documentId: conv!.documentId,
       });
 
       let answer = NOT_FOUND_ANSWER;
-      if (sources.length > 0 && topScore > 0) {
-        const context = sources
+      let sources: MessageSource[] = [];
+      if (retrieved.length > 0 && topScore > 0) {
+        const context = retrieved
           .map(
             (s, i) =>
               `[${i + 1}] (${s.documentName}, hlm. ${s.pageStart ?? "?"})\n${s.content}`,
           )
           .join("\n\n---\n\n");
         const result = await generateText({
-          model: google("gemini-2.5-flash"),
+          model: google(CHAT_MODEL),
           system: SYSTEM_PROMPT,
           prompt: `Konteks:\n${context}\n\nPertanyaan: ${input.question}`,
         });
-        answer = result.text;
+        ({ answer, sources } = keepCitedSources(result.text, retrieved));
       }
 
       await ctx.db.insert(message).values([
