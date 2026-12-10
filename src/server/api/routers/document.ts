@@ -95,7 +95,7 @@ export const documentRouter = createTRPCRouter({
       }
       await assertDocumentQuota(ctx.db, ctx.user.id);
       const path = `${ctx.user.id}/${crypto.randomUUID()}-${safeFileName(input.name)}`;
-      const { data, error } = await storageAdmin.createSignedUploadUrl(path);
+      const { data, error } = await storageAdmin().createSignedUploadUrl(path);
       if (error) {
         throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: error.message });
       }
@@ -119,7 +119,7 @@ export const documentRouter = createTRPCRouter({
       if (!input.storagePath.startsWith(`${ctx.user.id}/`)) {
         throw new TRPCError({ code: "FORBIDDEN" });
       }
-      const { data: exists } = await storageAdmin.exists(input.storagePath);
+      const { data: exists } = await storageAdmin().exists(input.storagePath);
       if (!exists) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "File belum terunggah" });
       }
@@ -154,7 +154,7 @@ export const documentRouter = createTRPCRouter({
         .from(document)
         .where(and(eq(document.id, input.id), eq(document.userId, ctx.user.id)));
       if (!doc) throw new TRPCError({ code: "NOT_FOUND" });
-      const { data, error } = await storageAdmin.createSignedUrl(doc.storagePath, 600);
+      const { data, error } = await storageAdmin().createSignedUrl(doc.storagePath, 600);
       if (error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: error.message });
       return { url: data.signedUrl };
     }),
@@ -180,7 +180,7 @@ export const documentRouter = createTRPCRouter({
         .from(document)
         .where(and(eq(document.id, input.id), eq(document.userId, ctx.user.id)));
       if (!doc) throw new TRPCError({ code: "NOT_FOUND" });
-      const { error } = await storageAdmin.remove([doc.storagePath]);
+      const { error } = await storageAdmin().remove([doc.storagePath]);
       if (error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: error.message });
       await ctx.db.delete(document).where(eq(document.id, doc.id));
     }),

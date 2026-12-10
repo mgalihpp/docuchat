@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AuthLink } from "@/components/landing/cta";
 import { redirect } from "next/navigation";
 
 import { Features } from "@/components/landing/features";
@@ -13,7 +13,7 @@ import {
 import { Navbar } from "@/components/landing/navbar";
 import { UseCases } from "@/components/landing/use-cases";
 import { Check, Cite, FileBadge, Icon, Logo } from "@/components/landing/ui";
-import { getSession } from "@/server/auth";
+import { MARKETING_ONLY } from "@/lib/launch";
 
 const SECTION = "mx-auto max-w-[1240px] px-4 md:px-6";
 
@@ -27,8 +27,11 @@ function ColumnText({ h, p }: { h: string; p: string }) {
 }
 
 export default async function Home() {
-  const session = await getSession();
-  if (session) redirect("/documents");
+  if (!MARKETING_ONLY) {
+    // Import dinamis: modul auth butuh env server lengkap, yang tidak ada di mode marketing-only.
+    const { getSession } = await import("@/server/auth");
+    if (await getSession()) redirect("/documents");
+  }
 
   return (
     <div className="landing overflow-x-clip bg-white">
@@ -55,9 +58,9 @@ export default async function Home() {
             className="up mt-8 flex flex-col items-stretch justify-center gap-2.5 sm:flex-row sm:items-center"
             style={{ animationDelay: ".16s" }}
           >
-            <Link className="pill blk" href="/sign-up">
+            <AuthLink className="pill blk" href="/sign-up">
               Coba DocuChat gratis
-            </Link>
+            </AuthLink>
             <a className="pill gry" href="#produk">
               Lihat cara kerjanya
             </a>
@@ -228,9 +231,9 @@ export default async function Home() {
                 <b className="text-[32px] tracking-[-1px]">Rp0</b> <span className="mut">selamanya</span>
               </span>
               <span className="mut text-[15px]">Untuk mencoba dengan beberapa dokumen.</span>
-              <Link className="pill mb-3.5 mt-2.5 self-start border border-black/10 bg-white" href="/sign-up">
+              <AuthLink className="pill mb-3.5 mt-2.5 self-start border border-black/10 bg-white" href="/sign-up">
                 Daftar
-              </Link>
+              </AuthLink>
               <b className="text-sm">Sudah termasuk:</b>
               {FREE_PLAN.map((i) => (
                 <span key={i} className="flex gap-2.5 py-[3px] text-[15px]">
@@ -250,9 +253,9 @@ export default async function Home() {
                 <b className="text-[32px] tracking-[-1px]">Rp79.000</b> <span className="mut">per bulan</span>
               </span>
               <span className="mut text-[15px]">Untuk yang setiap hari membaca dokumen.</span>
-              <Link className="pill blk mb-3.5 mt-2.5 self-start" href="/sign-up">
+              <AuthLink className="pill blk mb-3.5 mt-2.5 self-start" href="/sign-up">
                 Pilih Pro
-              </Link>
+              </AuthLink>
               <b className="text-sm">Semua di Free, ditambah:</b>
               {PRO_PLAN.map((i) => (
                 <span key={i} className="flex gap-2.5 py-[3px] text-[15px]">
@@ -309,12 +312,12 @@ export default async function Home() {
             Tanya sekarang.
           </h2>
           <div className="flex flex-col gap-2.5 sm:flex-row">
-            <Link className="pill blk" href="/sign-up">
+            <AuthLink className="pill blk" href="/sign-up">
               Coba DocuChat gratis
-            </Link>
-            <Link className="pill gry" href="/sign-in">
+            </AuthLink>
+            <AuthLink className="pill gry" href="/sign-in">
               Masuk
-            </Link>
+            </AuthLink>
           </div>
         </section>
       </main>
@@ -331,11 +334,13 @@ export default async function Home() {
             <a className="mut" href="#fitur">Fitur</a>
             <a className="mut" href="#harga">Harga</a>
           </div>
-          <div className="flex flex-col gap-2.5">
-            <b className="font-semibold">Akun</b>
-            <Link className="mut" href="/sign-in">Masuk</Link>
-            <Link className="mut" href="/sign-up">Daftar</Link>
-          </div>
+          {!MARKETING_ONLY && (
+            <div className="flex flex-col gap-2.5">
+              <b className="font-semibold">Akun</b>
+              <AuthLink className="mut" href="/sign-in">Masuk</AuthLink>
+              <AuthLink className="mut" href="/sign-up">Daftar</AuthLink>
+            </div>
+          )}
           <div className="flex flex-col gap-2.5">
             <b className="font-semibold">Lainnya</b>
             <a className="mut" href="#top">Privasi</a>

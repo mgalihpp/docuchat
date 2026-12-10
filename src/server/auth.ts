@@ -53,9 +53,9 @@ export const auth = betterAuth({
       enabled: true,
       // Baris DB terhapus lewat cascade; file di Storage harus dihapus manual.
       beforeDelete: async (u) => {
-        const { data } = await storageAdmin.list(u.id, { limit: 1000 });
+        const { data } = await storageAdmin().list(u.id, { limit: 1000 });
         const paths = (data ?? []).map((f) => `${u.id}/${f.name}`);
-        if (paths.length) await storageAdmin.remove(paths);
+        if (paths.length) await storageAdmin().remove(paths);
       },
     },
     additionalFields: {

@@ -55,7 +55,7 @@ export const ingestDocument = inngest.createFunction(
     });
 
     const chunks = await step.run("extract-and-chunk", async () => {
-      const { data: blob, error } = await storageAdmin.download(doc.storagePath);
+      const { data: blob, error } = await storageAdmin().download(doc.storagePath);
       if (error || !blob) {
         throw new Error(`Gagal mengunduh file: ${error?.message ?? "kosong"}`);
       }

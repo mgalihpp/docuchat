@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AuthLink } from "./cta";
 import { useState } from "react";
 
 import { NAV } from "./data";
@@ -22,12 +23,12 @@ export function Navbar() {
             </a>
           ))}
         </nav>
-        <Link href="/sign-in" className="hidden text-[15px] font-medium md:block">
+        <AuthLink href="/sign-in" className="hidden text-[15px] font-medium md:block">
           Masuk
-        </Link>
-        <Link href="/sign-up" className="pill blk !h-9 !px-4 !text-[15px]">
+        </AuthLink>
+        <AuthLink href="/sign-up" className="pill blk !h-9 !px-4 !text-[15px]">
           Coba gratis
-        </Link>
+        </AuthLink>
         <button
           type="button"
           className="-mr-2 grid size-11 place-items-center md:hidden"
@@ -54,9 +55,9 @@ export function Navbar() {
               <Icon d="M9 6l6 6-6 6" size={16} stroke="rgba(0,0,0,.4)" />
             </a>
           ))}
-          <Link href="/sign-in" className="flex min-h-[52px] items-center text-lg font-semibold">
+          <AuthLink href="/sign-in" className="flex min-h-[52px] items-center text-lg font-semibold">
             Masuk
-          </Link>
+          </AuthLink>
         </nav>
       )}
     </header>
