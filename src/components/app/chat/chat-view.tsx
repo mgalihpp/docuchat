@@ -15,8 +15,12 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconCopy,
+  IconDoc,
   IconDocLines,
+  IconFiles,
+  IconFolder,
   IconDots,
+  IconPanelRight,
   IconPaperclip,
   IconPlus,
   IconRefresh,
@@ -84,6 +88,12 @@ function scopeInfo(scope: Scope, docs: Doc[], folders: Folder[]) {
     placeholder: `Tanya soal ${ready.length} dokumenmu…`,
     count: ready.length,
   };
+}
+
+function ScopeIcon({ kind }: { kind: "doc" | "folder" | "all" }) {
+  if (kind === "doc") return <IconDoc size={16} />;
+  if (kind === "folder") return <IconFolder size={16} />;
+  return <IconFiles size={16} />;
 }
 
 const scopeHref = (s: Scope) =>
@@ -262,8 +272,8 @@ export function ChatView() {
         : null;
   const scopeOptions = broader
     ? [
-        { key: "self", label: info.label, scope },
-        { key: "broad", label: scopeInfo(broader, docs, folders).label, scope: broader },
+        { key: "self", label: info.label, kind: info.kind, scope },
+        { key: "broad", label: scopeInfo(broader, docs, folders).label, kind: scopeInfo(broader, docs, folders).kind, scope: broader },
       ]
     : [];
 
@@ -316,27 +326,41 @@ export function ChatView() {
                     type="button"
                     role="radio"
                     aria-checked={on}
-                    title={!on && conv ? "Mulai chat baru dengan cakupan ini" : undefined}
+                    aria-label={o.label}
+                    title={!on && conv ? `${o.label} (chat baru)` : o.label}
                     onClick={() => !on && router.push(scopeHref(o.scope))}
                     className={cx(
-                      "h-[30px] max-w-[220px] cursor-pointer truncate rounded-[7px] px-2.5 text-xs font-medium transition-colors duration-200",
-                      on ? "bg-white shadow-[0_1px_3px_rgba(0,0,0,.1)]" : "text-zinc-600 hover:text-zinc-900",
+                      "grid size-[30px] cursor-pointer place-items-center rounded-[7px] transition-colors duration-200",
+                      on ? "bg-white text-zinc-900 shadow-[0_1px_3px_rgba(0,0,0,.1)]" : "text-zinc-500 hover:text-zinc-900",
                     )}
                   >
-                    {o.label}
+                    <ScopeIcon kind={o.kind} />
                   </button>
                 );
               })}
             </div>
           ) : (
-            <span className="shrink-0 rounded-lg bg-zinc-100 px-2.5 py-1.5 text-xs font-medium">{info.label}</span>
+            <span
+              role="img"
+              aria-label={info.label}
+              title={info.label}
+              className="grid size-9 shrink-0 place-items-center rounded-lg bg-zinc-100 text-zinc-700"
+            >
+              <ScopeIcon kind={info.kind} />
+            </span>
           )}
           <button
             type="button"
             onClick={() => setViewer((v) => !v)}
-            className="press ml-auto h-9 shrink-0 cursor-pointer rounded-lg border border-zinc-200 bg-white px-3 text-[13px] hover:bg-zinc-50"
+            aria-label={viewer ? "Tutup dokumen" : "Buka dokumen"}
+            aria-pressed={viewer}
+            title={viewer ? "Tutup dokumen" : "Buka dokumen"}
+            className={cx(
+              "press ml-auto grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg border",
+              viewer ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50",
+            )}
           >
-            {viewer ? "Tutup dokumen" : "Buka dokumen"}
+            <IconPanelRight size={17} />
           </button>
         </div>
 

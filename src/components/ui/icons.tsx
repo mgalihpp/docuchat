@@ -70,6 +70,8 @@ export const IconPhone = stroke("M7 2h10v20H7zM11 18h2");
 export const IconPencil = stroke("M4 20h4L19 9l-4-4L4 16zM14 6l4 4");
 export const IconMove = stroke("M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM10 13h6M13 10l3 3-3 3");
 export const IconMenu = stroke("M4 6h16M4 12h16M4 18h16");
+export const IconPanelRight = stroke(["M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "M15 4v16"]);
+export const IconFiles = stroke(["M15 2H9a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V7z", "M15 2v5h5", "M4 7v13a2 2 0 0 0 2 2h9"]);
 export const IconGoogle = ({ size = 18 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
     <path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2-1.9 3.2-4.7 3.2-8z" />
